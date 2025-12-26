@@ -43,7 +43,7 @@ export default function ChatViewer() {
     setLoading(false)
   }, [])
 
-  const fetchMessages = useCallback(async () => {
+const fetchMessages = useCallback(async () => {
     if (!selectedSession) return
     const { data } = await supabase
       .from('n8n_chat_histories')
@@ -56,17 +56,15 @@ export default function ChatViewer() {
         let raw = row.message;
         const rawStr = typeof raw === 'object' ? JSON.stringify(raw) : String(raw);
 
+        // Détection du type simplifiée
         let finalType: 'human' | 'ai' = 'human'; 
         if (rawStr.includes('"type":"ai"') || rawStr.includes('"type": "ai"')) {
           finalType = 'ai';
-        } else if (rawStr.includes('"type":"human"') || rawStr.includes('"type": "human"')) {
-          finalType = 'human';
-        } else {
-          finalType = row.customer_email ? 'human' : 'ai';
         }
 
+        // Regex compatible avec les versions plus anciennes (sans le flag /s)
         let finalContent = "";
-        const contentRegex = /"content"\s*:\s*"(.*)"\s*}/s;
+        const contentRegex = /"content"\s*:\s*"(.*)"\s*}/;
         const match = rawStr.match(contentRegex);
 
         if (match && match[1]) {
@@ -82,13 +80,9 @@ export default function ChatViewer() {
         return { id: row.id, type: finalType, content: finalContent.trim() };
       }).filter(m => m.content && !m.content.includes('[Used tools:'));
 
-      if (cleanMessages.length > lastMessageCount.current && lastMessageCount.current !== 0) {
-        playNotification()
-      }
-      lastMessageCount.current = cleanMessages.length
-      setMessages(cleanMessages)
+      setMessages(cleanMessages);
     }
-  }, [selectedSession, soundEnabled])
+  }, [selectedSession]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
